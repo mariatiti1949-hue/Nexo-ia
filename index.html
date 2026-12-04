@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -26,7 +25,7 @@ h1 span{color:#39aaff}
 .suggestion b{display:block;margin-bottom:8px}
 .suggestion small{color:#91a9c7}
 .chat{display:flex;flex-direction:column;gap:14px;padding-bottom:20px}
-.msg{padding:13px 15px;border-radius:15px;max-width:90%;line-height:1.5;white-space:pre-wrap}
+.msg{padding:13px 15px;border-radius:15px;max-width:90%;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .user{background:#12477a;align-self:flex-end}
 .bot{background:#101d32;border:1px solid #1b3554;align-self:flex-start}
 .bottom{position:fixed;bottom:0;width:100%;padding:10px 13px 16px;background:#070d19;border-top:1px solid #172b46}
@@ -35,6 +34,7 @@ h1 span{color:#39aaff}
 .composer{display:flex;gap:8px;align-items:center;background:#101b2d;border:1px solid #245080;border-radius:16px;padding:7px}
 .composer input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:15px;padding:10px}
 .send{background:#168bff;width:43px;height:43px;border-radius:12px;font-size:20px}
+.send:disabled{opacity:.5}
 .status{text-align:center;color:#647d9e;font-size:10px;margin-top:9px}
 .sidebar{position:fixed;inset:0;background:#050914;z-index:5;padding:22px;transform:translateX(-100%);transition:.25s}
 .sidebar.open{transform:translateX(0)}
@@ -83,9 +83,9 @@ h1 span{color:#39aaff}
 </div>
 <div class="composer">
 <input id="message" placeholder="Pergunte qualquer coisa..." onkeydown="if(event.key==='Enter')enviar()">
-<button class="send" onclick="enviar()">➤</button>
+<button class="send" id="sendBtn" onclick="enviar()">➤</button>
 </div>
-<div class="status">NEXO AI • VERSÃO 1.0</div>
+<div class="status" id="status">NEXO AI • VERSÃO 1.0</div>
 </div>
 
 <div class="sidebar" id="sidebar">
@@ -99,9 +99,14 @@ h1 span{color:#39aaff}
 </div>
 
 <script>
-const chat=document.getElementById('chat');
-const welcome=document.getElementById('welcome');
-const main=document.getElementById('main');
+const API_URL = "https://nexo-ia.enzindograuhdgxgd.workers.dev";
+
+const chat = document.getElementById('chat');
+const welcome = document.getElementById('welcome');
+const main = document.getElementById('main');
+const input = document.getElementById('message');
+const sendBtn = document.getElementById('sendBtn');
+const statusText = document.getElementById('status');
 
 function menu(){
  document.getElementById('sidebar').classList.toggle('open');
@@ -115,7 +120,8 @@ function novo(){
  chat.innerHTML='';
  welcome.style.display='block';
  menuFechar();
- document.getElementById('message').value='';
+ input.value='';
+ statusText.textContent='NEXO AI • VERSÃO 1.0';
 }
 
 function adicionar(texto,tipo){
@@ -124,24 +130,55 @@ function adicionar(texto,tipo){
  div.textContent=texto;
  chat.appendChild(div);
  main.scrollTop=main.scrollHeight;
+ return div;
 }
 
-function enviar(){
- const input=document.getElementById('message');
+async function perguntarAoNexo(mensagem){
+ const resposta=await fetch(API_URL,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({message:mensagem})
+ });
+
+ const dados=await resposta.json();
+
+ if(!resposta.ok || !dados.reply){
+  throw new Error(dados.error || 'Não foi possível obter uma resposta.');
+ }
+
+ return dados.reply;
+}
+
+async function enviar(){
  const texto=input.value.trim();
- if(!texto)return;
+ if(!texto || sendBtn.disabled)return;
 
  welcome.style.display='none';
  adicionar(texto,'user');
  input.value='';
 
- setTimeout(()=>{
- adicionar('Olá! Sou o NEXO AI! 🚀\n\nMinha interface já está funcionando. Meu modelo de inteligência artificial ainda será conectado. Estamos construindo meu cérebro para responder perguntas de verdade!', 'bot');
- },500);
+ sendBtn.disabled=true;
+ statusText.textContent='NEXO AI • PENSANDO...';
+
+ const carregando=adicionar('Estou pensando...','bot');
+
+ try{
+  const resposta=await perguntarAoNexo(texto);
+  carregando.textContent=resposta;
+  statusText.textContent='NEXO AI • CONECTADO';
+ }catch(erro){
+  carregando.textContent='Não consegui conectar ao servidor de IA. Verifique sua conexão e tente novamente.';
+  statusText.textContent='NEXO AI • ERRO DE CONEXÃO';
+  console.error(erro);
+ }finally{
+  sendBtn.disabled=false;
+  main.scrollTop=main.scrollHeight;
+  input.focus();
+ }
 }
 
 function sugerir(texto){
- document.getElementById('message').value=texto;
+ input.value=texto;
  enviar();
 }
 
@@ -150,9 +187,9 @@ function ferramenta(nome){
  welcome.style.display='none';
 
  const mensagens={
- imagens:'🎨 CENTRAL DE IMAGENS\n\nO gerador de imagens será conectado na próxima etapa.',
- código:'⌨️ MODO PROGRAMAÇÃO\n\nEm breve você poderá criar códigos comigo.',
- pesquisa:'🔎 PESQUISA\n\nO sistema de pesquisa será conectado em breve.',
+ imagens:'🎨 CENTRAL DE IMAGENS\n\nO gerador de imagens será conectado em uma próxima etapa.',
+ código:'⌨️ MODO PROGRAMAÇÃO\n\nVocê pode pedir ao NEXO AI para criar e explicar códigos pelo chat.',
+ pesquisa:'🔎 PESQUISA\n\nA pesquisa na internet será conectada em uma próxima etapa.',
  memória:'🧠 MEMÓRIA\n\nSistema de memória em desenvolvimento.',
  configurações:'⚙️ CONFIGURAÇÕES\n\nPersonalização em desenvolvimento.'
  };
