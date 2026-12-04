@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050914">
+<title>NEXO AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050914;color:white;font-family:Arial;height:100vh;overflow:hidden}
+header{height:65px;background:#080f20;display:flex;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid #183354}
+button{color:white;border:0;cursor:pointer}
+.logo{font-size:23px;font-weight:900;letter-spacing:2px;color:#39aaff}
+.menuBtn{background:none;font-size:25px}
+.newBtn{background:#12345a;padding:11px;border-radius:10px}
+main{height:calc(100vh - 145px);overflow-y:auto;padding:18px}
+.welcome{text-align:center;margin-top:10vh}
+.orb{width:105px;height:105px;border-radius:50%;margin:auto;background:radial-gradient(circle at 35% 30%,#b8f2ff,#168aff 40%,#071b45 75%);box-shadow:0 0 45px #168aff88;display:grid;place-items:center;font-size:40px;animation:glow 3s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 75px #168aff}}
+h1{font-size:31px;margin:22px 0 8px}
+h1 span{color:#39aaff}
+.subtitle{color:#91a9c7;font-size:14px}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:35px}
+.suggestion{background:#0c192d;border:1px solid #1b3b60;padding:16px 10px;border-radius:13px;text-align:left;min-height:80px}
+.suggestion b{display:block;margin-bottom:8px}
+.suggestion small{color:#91a9c7}
+.chat{display:flex;flex-direction:column;gap:14px;padding-bottom:20px}
+.msg{padding:13px 15px;border-radius:15px;max-width:90%;line-height:1.5;white-space:pre-wrap}
+.user{background:#12477a;align-self:flex-end}
+.bot{background:#101d32;border:1px solid #1b3554;align-self:flex-start}
+.bottom{position:fixed;bottom:0;width:100%;padding:10px 13px 16px;background:#070d19;border-top:1px solid #172b46}
+.tools{display:flex;gap:8px;margin-bottom:9px;overflow-x:auto}
+.tool{background:#11213a;color:#78bdff;padding:9px 12px;border-radius:20px;white-space:nowrap}
+.composer{display:flex;gap:8px;align-items:center;background:#101b2d;border:1px solid #245080;border-radius:16px;padding:7px}
+.composer input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:15px;padding:10px}
+.send{background:#168bff;width:43px;height:43px;border-radius:12px;font-size:20px}
+.status{text-align:center;color:#647d9e;font-size:10px;margin-top:9px}
+.sidebar{position:fixed;inset:0;background:#050914;z-index:5;padding:22px;transform:translateX(-100%);transition:.25s}
+.sidebar.open{transform:translateX(0)}
+.sideTitle{font-size:25px;color:#39aaff;font-weight:bold;margin:25px 0 35px}
+.sideItem{display:block;width:100%;text-align:left;background:#101d32;padding:16px;border-radius:12px;margin-bottom:12px;font-size:15px}
+.close{float:right;background:none;font-size:28px}
+</style>
+</head>
+<body>
+
+<header>
+<button class="menuBtn" onclick="menu()">☰</button>
+<div class="logo">NEXO AI</div>
+<button class="newBtn" onclick="novo()">＋ Novo</button>
+</header>
+
+<main id="main">
+<section class="welcome" id="welcome">
+<div class="orb">✦</div>
+<h1>Olá, sou o <span>NEXO</span></h1>
+<p class="subtitle">Sua inteligência artificial pessoal.</p>
+
+<div class="suggestions">
+<button class="suggestion" onclick="sugerir('Me dê uma ideia criativa')">
+<b>✧ Criatividade</b><small>Novas ideias</small>
+</button>
+<button class="suggestion" onclick="sugerir('Me ajude a programar')">
+<b>⌘ Programação</b><small>Criar códigos</small>
+</button>
+<button class="suggestion" onclick="sugerir('Me ensine algo interessante')">
+<b>◈ Aprender</b><small>Descobrir coisas</small>
+</button>
+<button class="suggestion" onclick="ferramenta('imagens')">
+<b>▧ Imagens</b><small>Criação visual</small>
+</button>
+</div>
+</section>
+<section class="chat" id="chat"></section>
+</main>
+
+<div class="bottom">
+<div class="tools">
+<button class="tool" onclick="ferramenta('imagens')">▧ Imagens</button>
+<button class="tool" onclick="ferramenta('código')">⌘ Código</button>
+<button class="tool" onclick="ferramenta('pesquisa')">⌕ Pesquisa</button>
+</div>
+<div class="composer">
+<input id="message" placeholder="Pergunte qualquer coisa..." onkeydown="if(event.key==='Enter')enviar()">
+<button class="send" onclick="enviar()">➤</button>
+</div>
+<div class="status">NEXO AI • VERSÃO 1.0</div>
+</div>
+
+<div class="sidebar" id="sidebar">
+<button class="close" onclick="menu()">×</button>
+<div class="sideTitle">NEXO AI</div>
+<button class="sideItem" onclick="novo()">＋ Nova conversa</button>
+<button class="sideItem" onclick="ferramenta('imagens')">▧ Criar imagens</button>
+<button class="sideItem" onclick="ferramenta('código')">⌘ Programação</button>
+<button class="sideItem" onclick="ferramenta('memória')">◈ Memória</button>
+<button class="sideItem" onclick="ferramenta('configurações')">⚙ Configurações</button>
+</div>
+
+<script>
+const chat=document.getElementById('chat');
+const welcome=document.getElementById('welcome');
+const main=document.getElementById('main');
+
+function menu(){
+ document.getElementById('sidebar').classList.toggle('open');
+}
+
+function menuFechar(){
+ document.getElementById('sidebar').classList.remove('open');
+}
+
+function novo(){
+ chat.innerHTML='';
+ welcome.style.display='block';
+ menuFechar();
+ document.getElementById('message').value='';
+}
+
+function adicionar(texto,tipo){
+ const div=document.createElement('div');
+ div.className='msg '+tipo;
+ div.textContent=texto;
+ chat.appendChild(div);
+ main.scrollTop=main.scrollHeight;
+}
+
+function enviar(){
+ const input=document.getElementById('message');
+ const texto=input.value.trim();
+ if(!texto)return;
+
+ welcome.style.display='none';
+ adicionar(texto,'user');
+ input.value='';
+
+ setTimeout(()=>{
+ adicionar('Olá! Sou o NEXO AI! 🚀\n\nMinha interface já está funcionando. Meu modelo de inteligência artificial ainda será conectado. Estamos construindo meu cérebro para responder perguntas de verdade!', 'bot');
+ },500);
+}
+
+function sugerir(texto){
+ document.getElementById('message').value=texto;
+ enviar();
+}
+
+function ferramenta(nome){
+ menuFechar();
+ welcome.style.display='none';
+
+ const mensagens={
+ imagens:'🎨 CENTRAL DE IMAGENS\n\nO gerador de imagens será conectado na próxima etapa.',
+ código:'⌨️ MODO PROGRAMAÇÃO\n\nEm breve você poderá criar códigos comigo.',
+ pesquisa:'🔎 PESQUISA\n\nO sistema de pesquisa será conectado em breve.',
+ memória:'🧠 MEMÓRIA\n\nSistema de memória em desenvolvimento.',
+ configurações:'⚙️ CONFIGURAÇÕES\n\nPersonalização em desenvolvimento.'
+ };
+
+ adicionar(mensagens[nome]||'Ferramenta em desenvolvimento.','bot');
+}
+</script>
+
+</body>
+</html>
